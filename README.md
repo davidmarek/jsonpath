@@ -193,7 +193,13 @@ This implementation aims to be compatible with Stefan Goessner's original implem
 
 #### Evaluating Script Expressions
 
-Script expressions (i.e, `(...)` and `?(...)`) are statically evaluated via [static-eval](https://github.com/substack/static-eval) rather than using the underlying script engine directly.  That means both that the scope is limited to the instance variable (`@`), and only simple expressions (with no side effects) will be valid.  So for example, `?(@.length>10)` will be just fine to match arrays with more than ten elements, but `?(process.exit())` will not get evaluated since `process` would yield a `ReferenceError`.  This method is even safer than `vm.runInNewContext`, since the script engine itself is more limited and entirely distinct from the one running the application code.  See more details in the [implementation](https://github.com/substack/static-eval/blob/master/index.js) of the evaluator.
+Script expressions (i.e, `(...)` and `?(...)`) are evaluated via [static-eval](https://github.com/browserify/static-eval) rather than using the underlying script engine directly.  Since static-eval is not a sandbox, expressions are first checked against an allow-list, and anything else throws an `Unsafe expression` error.  Expressions can:
+
+- access the current element (`@`) and its properties, except `constructor`, `prototype` and `__proto__`
+- use literals, arrays and unary, binary, logical and conditional operators
+- call the methods `charAt`, `endsWith`, `includes`, `indexOf`, `join`, `lastIndexOf`, `match`, `search`, `slice`, `split`, `startsWith`, `substr`, `substring`, `test`, `toLowerCase`, `toString`, `toUpperCase` and `trim`
+
+Script expressions (`(...)`) also have to evaluate to a number.  So for example, `?(@.length>10)` will be just fine to match arrays with more than ten elements, but `?(process.exit())` will be rejected.
 
 #### Grammar
 
